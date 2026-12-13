@@ -1,0 +1,52 @@
+# --- Material derivado del PDK (propietario, no redistribuible) ---
+*.gds
+*.oa
+Implementacion/temporizador_layout/
+Implementacion/temporizador_oa/
+Implementacion/temporizador/
+Implementacion/contador/
+Implementacion/work/
+Implementacion/cellIDMap
+Implementacion/pm.ob
+Implementacion/rc_model.bin
+Implementacion/.timing_file*
+cds.lib
+
+# --- Resultados de potencia/IR: solo se conservan los informes de texto ---
+Implementacion/run_power/*
+!Implementacion/run_power/contador.rpt
+
+# --- Material del curso ---
+P8-LabDCD_Implementacion.pdf
+temporizador_template.v
+
+# --- Bases de datos y volcados de simulación ---
+xcelium.d/
+*.shm/
+*.vcd
+*.diag
+*.X
+xrun.key
+xrun.history
+DESCRIPCION/a.out
+DESCRIPCION/simulacion
+DESCRIPCION/sim_temp
+DESCRIPCION.tar.gz
+
+# --- Logs crudos y ficheros temporales de las herramientas ---
+*.log
+*.log[0-9]*
+*.logv
+*.logv[0-9]*
+*.cmd[0-9]*
+genus.cmd
+*.old
+.cadence/
+.stat/
+*.tif.gz
+.simvision/
+.vscode/
+.rs_*.tstamp
+Sintesis/fv/
+*~
+*.cdslck

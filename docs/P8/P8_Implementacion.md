@@ -6,11 +6,11 @@ Luis López - Diciembre de 2026
 
 ## 1. Layout del circuito implementado
 
-El layout final se encuentra en la librería de Cadence **`temporizador_layout`** (celda `contador`, vista `layout`), definida en `Implementacion/cds.lib`. La captura siguiente está hecha con Virtuoso Layout XL.
+El layout final se encuentra en la librería de Cadence **`temporizador_layout`** (celda `contador`, vista `layout`), definida en `Implementacion/cds.lib`. Abrimos la librería con Virtuoso Layout XL y generamos la siguiente imagen con *Export Image*.
 
-![Layout en Virtuoso Layout XL](../img/layout_virtuoso.jpg)
+![Layout exportado desde Virtuoso Layout XL](../img/layout_virtuoso.png)
 
-*Figura 1. Celda `temporizador_layout / contador / layout` abierta en Virtuoso Layout XL.*
+*Figura 1. Celda `temporizador_layout / contador / layout`, imagen generada con Export Image desde Virtuoso Layout XL.*
 
 Fuente: `Implementacion/strmIn.log` (creación de la librería).
 

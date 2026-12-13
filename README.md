@@ -4,7 +4,7 @@ This repository contains a complete digital ASIC implementation of a **countdown
 
 The work was done for the *Digital CMOS Design Lab* course of the Multinational Master's in Microelectronics (Universitat de València).
 
-![Final layout in Virtuoso Layout XL](docs/img/layout_virtuoso.jpg)
+![Final layout in Virtuoso Layout XL](docs/img/layout_virtuoso.png)
 
 ## Results at a glance
 

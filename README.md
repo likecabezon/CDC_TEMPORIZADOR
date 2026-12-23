@@ -1,12 +1,12 @@
-# Countdown Timer: RTL-to-GDSII Digital ASIC Flow (Cadence, 45 nm)
+# Countdown Timer: RTL-to-GDSII Digital ASIC Flow (Cadence 45 nm and open-source sky130)
 
-This repository contains a complete digital ASIC implementation of a **countdown timer**, from Verilog RTL to the final layout (GDSII and an OpenAccess library). It uses the Cadence toolchain on the **gpdk045 / gsclib045** 45 nm generic process.
+This repository contains a complete digital ASIC implementation of a **countdown timer**, from Verilog RTL to the final layout (GDSII and an OpenAccess library). It uses the Cadence toolchain on the **gpdk045 / gsclib045** 45 nm generic process. The same RTL is also implemented with a fully **open-source flow** (LibreLane on SkyWater **sky130**, 130 nm); see [Open-source flow](#open-source-flow-librelane-sky130).
 
 The work was done for the *Digital CMOS Design Lab* course of the Multinational Master's in Microelectronics (Universitat de València).
 
 ![Final layout in Virtuoso Layout XL](docs/img/layout_virtuoso.png)
 
-## Results at a glance
+## Results at a glance (Cadence, gpdk045)
 
 | Metric | After synthesis (Genus) | After place & route (Innovus) |
 |---|---:|---:|
@@ -69,7 +69,45 @@ source /eda/cdsenv.sh
 bash Implementacion/scripts/crear_libreria_layout.sh     # -> Implementacion/temporizador_layout/contador/layout
 ```
 
+## Open-source flow (LibreLane, sky130)
+
+[Sky130_LibreLane/](Sky130_LibreLane/) takes the same `Contador.v` to GDSII using only open tools and an open PDK (`sky130A`, `sky130_fd_sc_hd` cells).
+
+```
+RTL (Verilog) ─► Lint ─► Synthesis ─► Place & Route ─► RC + STA + IR ─► GDSII ─► DRC / LVS
+              Verilator    Yosys         OpenROAD          OpenROAD   Magic/KLayout  Magic, KLayout, Netgen
+```
+
+![2.5D view of the sky130 chip](docs/img/sky130_3d_chip.png)
+
+| Metric | After synthesis (Yosys) | After place & route (OpenROAD) |
+|---|---:|---:|
+| Logic cells (sequential / other / total) | 24 / 157 / 181 | 24 / 191 / 215 |
+| Logic cell area | 2137.1 µm² | 2521.2 µm² |
+| Die area | n/a | 120 × 120 µm (14400 µm²), 25.5 % utilization |
+| Reg-to-reg setup slack at 50 MHz, slow corner | +13.989 ns | +13.704 ns |
+| Max frequency, 1 / (T - slack), slow corner | 166.4 MHz | 158.8 MHz |
+| Clock-to-output delay (`led[1]`), slow corner | 2.660 ns | 3.538 ns |
+| Total power, typical corner (1.8 V, 25 °C) | 183.1 µW | 260.4 µW |
+| Worst static IR drop (VPWR = 1.8 V) | n/a | 61 µV |
+| Setup / hold / DRC / LVS / antenna violations | n/a | **0 / 0 / 0 / 0 / 0** |
+
+- **Registers:** Yosys re-encodes the 6-state FSM as one-hot, hence 24 flip-flops instead of 21.
+- **Corners:** timing is signed off on nine corners (ss / tt / ff, each with min / nom / max interconnect). The worst slack over all paths is +11.535 ns for setup, on output `hex1[3]`, and +0.105 ns for hold.
+- **Comparison:** node, voltage, clock target and activity all differ from the Cadence run, so the two result tables do not compare the tools themselves.
+- **Not done:** gate-level simulation of the sky130 netlist.
+
+| Path | Contents |
+|---|---|
+| [config.json](Sky130_LibreLane/config.json), [constraints/](Sky130_LibreLane/constraints/) | LibreLane configuration and SDC |
+| [resultados/](Sky130_LibreLane/resultados/) | Metrics, timing, power, IR, DRC and LVS reports, final netlist and DEF |
+| [scripts/](Sky130_LibreLane/scripts/) | 2.5D view for KLayout; layer heights are read from the PDK |
+
+Section 7 of the lab report covers this flow in detail.
+
 ## Reproducing
+
+### Cadence flow
 
 These steps need a licensed Cadence installation (Xcelium, Genus, Innovus/Voltus, Virtuoso IC 23.1) and the gpdk045 PDK. The paths in the scripts match the university servers (`/eda/...`).
 
@@ -80,13 +118,28 @@ cd ../Implementacion && innovus -files scripts/innovus_flow.tcl         # place 
 bash scripts/crear_libreria_layout.sh                                 # OA layout library
 ```
 
+### Open-source flow
+
+This needs Nix, LibreLane cloned in `~/librelane`, and the sky130 PDK, installed in `~/.ciel`. The 2.5D view uses a system KLayout (`KLAYOUT_DIR`, by default `~/klayout/bin-release`), because the Nix build crashed when opening the OpenGL window.
+
+```bash
+cd Sky130_LibreLane
+make                              # RTL to GDSII; results in runs/
+make klayout                      # open the final GDSII
+make 3d                           # 2.5D view of the whole chip
+make 3d ZONA="50 50 56 56"        # 2.5D view of a few cells (window in µm)
+```
+
 ## What is *not* in this repository
 
 The following files are left out on purpose:
 
 - **Files derived from the foundry PDK:** the merged GDSII, the OpenAccess libraries, the Innovus database (it contains copies of the LEF and Liberty files), and the Voltus power databases. They contain proprietary standard-cell data from the gpdk045 / gsclib045 kits, which cannot be redistributed.
 - **Course handouts**, simulator databases, waveform dumps and raw tool logs.
+- **LibreLane run directories** (`Sky130_LibreLane/runs/`), including the sky130 GDSII. They are not proprietary, just large, and `make` regenerates them.
 
 ## Tools
 
 Cadence Xcelium 23.03 · Genus 22.13 · Innovus 22.33 · Voltus 22.13 · Virtuoso IC 23.10 (XStream) · gpdk045 v6.0 / gsclib045 v4.4
+
+LibreLane 3.0.19 · Yosys 0.62 · OpenROAD · Magic 8.3.623 · KLayout 0.30.7 · Netgen 1.5.316 · Verilator 5.044 · SkyWater sky130A / sky130_fd_sc_hd

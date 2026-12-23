@@ -18,6 +18,8 @@ reg [8:0] prescaler; //div ratio
 
 reg led_out;
 
+wire reset, prog, start_stop; // declaradas explícitamente (LibreLane usa `default_nettype none)
+
 assign reset=key[0];
 assign prog=key[1];
 assign start_stop=key[2];

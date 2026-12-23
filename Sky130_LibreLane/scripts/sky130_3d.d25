@@ -1,0 +1,77 @@
+# Vista 2.5D (3D extruida) de un layout sky130 para KLayout.
+# Muestra transistores (NMOS/PMOS), poly, contactos, metales y vías.
+#
+# Solo se extruye lo que se ve en la ventana 2D: haz zoom a unas celdas antes
+# de ejecutarlo si quieres ver los transistores en detalle.
+#
+# Las alturas y grosores (µm) NO están escritos aquí: se leen de las líneas
+# "height" de libs.tech/magic/sky130A.tech del PDK. MAGIC_TECH permite indicar
+# otro fichero. ZSCALE exagera la vertical; con 1 las proporciones son reales
+# (el deslizador Z del visor también debe estar en 1).
+
+zs = (ENV["ZSCALE"] || "1").to_f
+
+# --- Pila de capas del PDK: nombre => [z0, z1] ---
+tech = ENV["MAGIC_TECH"] ||
+       Dir.glob(File.join(Dir.home, ".ciel/ciel/sky130/versions/*/sky130A/libs.tech/magic/sky130A.tech")).first
+raise "No encuentro sky130A.tech del PDK (define MAGIC_TECH)" unless tech && File.exist?(tech)
+
+pila = {}
+File.foreach(tech, encoding: "UTF-8") do |l|
+  if l =~ /^\s*height\s+(\S+)\s+(-?[\d.]+)\s+([\d.]+)/
+    nombres, z0, grosor = $1, $2.to_f, $3.to_f
+    nombres.split(",").each { |n| pila[n] = [z0, z0 + grosor] }
+  end
+end
+
+# --- Zona visible: todo se recorta a ella ---
+vista = RBA::LayoutView::current.box
+zona = polygon_layer
+zona.insert(box(vista.left, vista.bottom, vista.right, vista.top))
+
+# Recorta y fusiona: sin esto las formas solapadas de celdas vecinas se
+# extruyen dos veces en el mismo sitio y se ven caras superpuestas.
+gds = lambda { |l, d| (input(l, d) & zona).merged }
+
+capa = lambda do |datos, altura, nombre, color|
+  z0, z1 = pila[altura] || raise("El PDK no define altura para '#{altura}'")
+  z(datos, zstart: z0 * zs, zstop: z1 * zs, name: nombre, color: color)
+end
+
+chip  = gds.(235, 4)
+nwell = gds.(64, 20)
+diff  = gds.(65, 20)
+tap   = gds.(65, 44)
+poly  = gds.(66, 20)
+licon = gds.(66, 44)
+nsdm  = gds.(93, 44)
+psdm  = gds.(94, 20)
+
+# --- Transistores: puerta = poly sobre difusión; el resto es fuente/drenador ---
+sd     = diff - poly
+puerta = poly & diff
+
+capa.(chip - nwell,    "pwell",       "pwell / sustrato",       0xc8c8d8)
+capa.(nwell,           "nwell",       "nwell",                  0xd8d0a0)
+capa.(sd & nsdm,       "alldiff",     "NMOS fuente/drenador",   0x30b050)
+capa.(sd & psdm,       "alldiff",     "PMOS fuente/drenador",   0xe09030)
+capa.(puerta & nsdm,   "alldiff",     "NMOS canal",             0x186028)
+capa.(puerta & psdm,   "alldiff",     "PMOS canal",             0x885010)
+capa.(tap - diff,      "alldiff",     "tap (sustrato/pozo)",    0x909060)
+capa.(puerta,          "allpoly",     "puerta (poly/difusion)", 0xff2020)
+capa.(poly - diff,     "allpoly",     "poly (interconexion)",   0xb04050)
+
+# --- Contactos, metales y vías ---
+capa.(licon - poly,    "alldiffcont", "licon a difusion/tap",   0x606060)
+capa.(licon & poly,    "pc",          "licon a poly",           0xf0a0a0)
+capa.(gds.(67, 20),    "allli",       "li1",                    0x8060c0)
+capa.(gds.(67, 44),    "mcon",        "mcon",                   0xb0a0d8)
+capa.(gds.(68, 20),    "allm1",       "met1",                   0x4070ff)
+capa.(gds.(68, 44),    "v1",          "via",                    0xa0b8ff)
+capa.(gds.(69, 20),    "allm2",       "met2",                   0xe050d0)
+capa.(gds.(69, 44),    "v2",          "via2",                   0xf0a8e8)
+capa.(gds.(70, 20),    "allm3",       "met3",                   0x30c8c8)
+capa.(gds.(70, 44),    "v3",          "via3",                   0xa0e8e8)
+capa.(gds.(71, 20),    "allm4",       "met4",                   0xf0d040)
+capa.(gds.(71, 44),    "v4",          "via4",                   0xf8e8a0)
+capa.(gds.(72, 20),    "allm5",       "met5",                   0xf08060)
